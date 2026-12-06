@@ -1,0 +1,138 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum ListingStatus {
+  ACTIVE
+  RESERVED
+  SOLD
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  SHIPPED
+  DELIVERED
+  CANCELLED
+  REFUNDED
+}
+
+model User {
+  id              String    @id @default(cuid())
+  email           String    @unique
+  emailVerified   Boolean   @default(false)
+  emailVerifiedAt DateTime?
+  username        String    @unique
+  passwordHash    String
+  role            Role      @default(USER)
+  displayName     String?
+  phone           String?
+  phoneVerifiedAt DateTime?
+  avatarUrl       String?
+  bio             String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  listings  Listing[] @relation("SellerListings")
+  orders    Order[]   @relation("BuyerOrders")
+  addresses Address[]
+}
+
+model Address {
+  id        String   @id @default(cuid())
+  userId    String
+  fullName  String
+  phone     String
+  line1     String
+  line2     String?
+  city      String
+  state     String
+  pincode   String
+  country   String   @default("India")
+  isDefault Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Listing {
+  id                      String        @id @default(cuid())
+  sellerId                String
+  title                   String
+  description             String
+  priceCents              Int // Store money in smallest unit (paise/cents) to avoid float errors
+  category                String
+  condition               String // e.g., "NEW", "LIKE_NEW", "USED"
+  city                    String
+  state                   String
+  images                  String[] // Array of Cloud/R2/Cloudinary URLs
+  status                  ListingStatus @default(ACTIVE)
+  reservedAt              DateTime? // Tracks when a checkout lock started
+  reservedBuyerId         String? // Buyer who currently holds the checkout reservation
+  reservedRazorpayOrderId String?       @unique // Only this checkout may complete the reservation
+  createdAt               DateTime      @default(now())
+  updatedAt               DateTime      @updatedAt
+
+  seller User   @relation("SellerListings", fields: [sellerId], references: [id], onDelete: Cascade)
+  order  Order?
+
+  // Indexes for fast filtering & sorting on the main feed
+  @@index([status, category, createdAt(sort: Desc)])
+  @@index([status, priceCents])
+  @@index([status, reservedAt])
+  @@index([status, city])
+  @@index([sellerId])
+}
+
+model Order {
+  id                 String      @id @default(cuid())
+  buyerId            String?
+  listingId          String?     @unique // Enforces 1 active order per listing at the DB level
+  listingTitle       String?
+  amountCents        Int
+  razorpayOrderId    String      @unique // Used for webhook idempotency
+  razorpayPaymentId  String?     @unique
+  status             OrderStatus @default(PENDING)
+  shippingName       String?
+  shippingPhone      String?
+  shippingLine1      String?
+  shippingLine2      String?
+  shippingCity       String?
+  shippingState      String?
+  shippingPostalCode String?
+  shippingCountry    String?
+  shippingAddress    Json
+  createdAt          DateTime    @default(now())
+  updatedAt          DateTime    @updatedAt
+
+  buyer        User?              @relation("BuyerOrders", fields: [buyerId], references: [id], onDelete: SetNull)
+  listing      Listing?           @relation(fields: [listingId], references: [id], onDelete: SetNull)
+  statusEvents OrderStatusEvent[]
+
+  @@index([buyerId, createdAt(sort: Desc)])
+}
+
+model OrderStatusEvent {
+  id        String      @id @default(cuid())
+  orderId   String
+  status    OrderStatus
+  note      String?
+  createdAt DateTime    @default(now())
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId, createdAt(sort: Asc)])
+}

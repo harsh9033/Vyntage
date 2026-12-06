@@ -1,0 +1,22 @@
+{
+  "name": "marketplace-monorepo",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:api": "npm run dev --workspace=apps/api",
+    "dev:web": "npm run dev --workspace=apps/web",
+    "db:migrate": "npm exec --workspace=apps/api -- prisma migrate dev --schema=prisma/schema.prisma",
+    "db:studio": "npm exec --workspace=apps/api -- prisma studio --schema=prisma/schema.prisma",
+    "dev:worker": "npm run dev:worker --workspace=apps/api",
+    "typecheck": "npm run typecheck --workspace=apps/api && npm run typecheck --workspace=apps/web"
+  },
+  "allowScripts": {
+    "@prisma/client@6.19.3": true,
+    "prisma@6.19.3": true,
+    "@prisma/engines@6.19.3": true,
+    "esbuild@0.28.2": true
+  }
+}
