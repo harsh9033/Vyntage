@@ -31,3 +31,24 @@ app.use("/api/orders", orderRoutes);
 app.use("/api/addresses", addressRoutes);
 
 app.use(errorHandler);
+
+const allowedOrigins = [
+  "http://localhost:3000",
+  "https://vyntage.vercel.app",
+  process.env.FRONTEND_URL?.trim().replace(/\/$/, ""),
+].filter(Boolean) as string[];
+
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes(origin)) {
+        callback(null, true);
+      } else {
+        callback(new Error(`CORS blocked: ${origin}`));
+      }
+    },
+    credentials: true,
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+  })
+);
