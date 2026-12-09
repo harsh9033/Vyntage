@@ -12,6 +12,31 @@ import addressRoutes from "./routes/addresses";
 import { errorHandler } from "./middleware/errorHandler";
 
 export const app = express();
+const allowedOrigins = [
+  "http://localhost:3000",
+  "https://vyntage.vercel.app",
+  process.env.FRONTEND_URL?.trim().replace(/\/$/, ""),
+].filter(Boolean) as string[];
+
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  if (origin && allowedOrigins.includes(origin)) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Access-Control-Allow-Credentials", "true");
+    res.setHeader(
+      "Access-Control-Allow-Methods",
+      "GET,POST,PUT,PATCH,DELETE,OPTIONS"
+    );
+    res.setHeader(
+      "Access-Control-Allow-Headers",
+      "Content-Type,Authorization"
+    );
+  }
+  if (req.method === "OPTIONS") {
+    return res.sendStatus(204);
+  }
+  next();
+});
 
 app.use(helmet());
 app.use(cors({ origin: process.env.CLIENT_URL, credentials: true }));
@@ -38,9 +63,3 @@ const allowedOrigins = [
   process.env.FRONTEND_URL?.trim().replace(/\/$/, ""),
 ].filter(Boolean) as string[];
 
-app.use(cors({
-  origin: ["https://vyntage.vercel.app", "http://localhost:5173"], // add your local dev URL
-  credentials: true,                                  // needed if you use cookies
-  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-  allowedHeaders: ["Content-Type", "Authorization"],
-}));
