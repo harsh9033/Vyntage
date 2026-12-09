@@ -57,9 +57,4 @@ app.use("/api/addresses", addressRoutes);
 
 app.use(errorHandler);
 
-const allowedOrigins = [
-  "http://localhost:3000",
-  "https://vyntage.vercel.app",
-  process.env.FRONTEND_URL?.trim().replace(/\/$/, ""),
-].filter(Boolean) as string[];
 
